@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Color Combinations Tool — Sanzo Wada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f7f5f1; --surface:#ffffff; --surface2:#efece6; --ink:#1c1a17; --ink2:#5c564d;
+    --line:#ddd7cc; --accent:#9a3412; --accent-ink:#ffffff; --chip:#efece6;
+    --shadow:0 10px 30px rgba(28,26,23,.10); --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#16140f; --surface:#211e19; --surface2:#2a2721; --ink:#f2eee6; --ink2:#b3ab9d;
+      --line:#3a362e; --accent:#e07840; --accent-ink:#1c1a17; --chip:#2a2721;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;font-size:16px;line-height:1.5}
+  button,[role="button"],select,input{font-family:inherit}
+  button,select,input[type="text"],input[type="search"]{min-height:44px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 64px}
+  h1,h2,h3{font-family:"Newsreader",Georgia,serif;line-height:1.12;margin:0}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+  /* Header */
+  header{padding:30px 0 8px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:600;margin:0 0 8px}
+  h1{font-size:clamp(30px,5.5vw,46px);font-weight:700;max-width:16em}
+  .lede{color:var(--ink2);max-width:62ch;margin:12px 0 0;font-size:16px}
+  .lede strong{color:var(--ink)}
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink2)}
+  .stat b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:500}
+
+  /* Toolbar */
+  .toolbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:14px 0 12px;border-bottom:1px solid var(--line);margin-top:20px}
+  .toolbar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .searchbox{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+  .searchbox svg{flex:none;color:var(--ink2)}
+  .searchbox input{flex:1;border:0;background:transparent;color:var(--ink);font-size:16px;outline:none;min-height:44px}
+  .pickerbox{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 12px 4px 6px}
+  .pickerbox label{font-size:13px;font-weight:600;color:var(--ink2)}
+  input[type="color"]{width:52px;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:2px;cursor:pointer}
+  .hexin{width:92px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--ink);padding:0 10px;font-family:"IBM Plex Mono",monospace;font-size:14px;text-transform:uppercase}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+  .btn:hover{border-color:var(--ink2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pill{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:0 14px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:38px}
+  .pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .pill .cnt{opacity:.65;font-weight:400;font-family:"IBM Plex Mono",monospace;font-size:12px}
+  select.fam{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font-size:14px;font-weight:600;min-height:44px}
+
+  /* Active filter banner */
+  .activebar{display:none;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;align-items:center;gap:10px;flex-wrap:wrap}
+  .activebar.show{display:flex}
+  .activebar .sw{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);flex:none}
+  .activebar span{font-size:14px}
+  .activebar button{margin-left:auto}
+
+  /* Picker matches */
+  .matches{display:none;margin-top:14px}
+  .matches.show{display:block}
+  .matches h3{font-size:19px;margin-bottom:4px}
+  .matches p{color:var(--ink2);font-size:14px;margin:0 0 10px}
+  .matchrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+  .matchcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left;cursor:pointer;padding:0;min-height:0}
+  .matchcard .msw{height:52px}
+  .matchcard .minfo{padding:8px 10px 10px}
+  .matchcard .mname{font-weight:600;font-size:13.5px;display:block}
+  .matchcard .mhex{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2)}
+  .matchcard .mdist{font-size:11.5px;color:var(--ink2)}
+
+  /* Results */
+  .results-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:26px 0 14px}
+  .results-head h2{font-size:24px}
+  .results-head .rcount{color:var(--ink2);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  @media (max-width:420px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .card .strip{display:flex;height:86px;cursor:pointer;border:0;padding:0;width:100%;text-align:left}
+  .card .strip div{height:100%}
+  .card .cbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .card .chead{display:flex;align-items:center;gap:8px}
+  .card .cnum{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink2)}
+  .card .ctype{font-size:12px;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+  .favbtn{margin-left:auto;border:0;background:transparent;font-size:19px;cursor:pointer;color:var(--ink2);min-height:36px;min-width:36px;border-radius:8px;line-height:1}
+  .favbtn.on{color:#d97706}
+  .crow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;border:1px solid transparent;width:100%;background:transparent;cursor:pointer;text-align:left;color:var(--ink)}
+  .crow:hover{background:var(--surface2)}
+  .crow .dot{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);flex:none}
+  .crow .nm{font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crow .hx{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink2)}
+  .crow .pct{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink2);background:var(--surface2);border-radius:5px;padding:1px 6px}
+  .card .cfoot{margin-top:auto;display:flex;gap:8px}
+  .card .cfoot .btn{flex:1;justify-content:center;font-size:13.5px;min-height:40px}
+  .empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--ink2)}
+  .morewrap{text-align:center;margin-top:22px}
+  .note{font-size:13px;color:var(--ink2);margin-top:10px}
+
+  /* Color index */
+  .index-sec{margin-top:44px}
+  .index-sec h2{font-size:24px;margin-bottom:4px}
+  .index-sec p{color:var(--ink2);font-size:14px;margin:0 0 14px;max-width:64ch}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .cchip{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);cursor:pointer;padding:0;text-align:left;min-height:0}
+  .cchip .csw{height:40px}
+  .cchip .cnm{display:block;font-size:11px;font-weight:600;padding:5px 7px 2px;line-height:1.25}
+  .cchip .chx{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--ink2);padding:0 7px 6px}
+  .cchip.sel{outline:2px solid var(--ink);outline-offset:1px}
+
+  footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink2);font-size:13px;max-width:72ch}
+  footer a{color:var(--ink)}
+
+  /* Drawer */
+  .scrim{position:fixed;inset:0;background:rgba(10,9,7,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100dvh;width:min(560px,100vw);background:var(--bg);z-index:60;transform:translateX(102%);transition:transform .25s ease;overflow-y:auto;box-shadow:var(--shadow)}
+  .drawer.open{transform:none}
+  .drawer-in{padding:20px 18px 40px}
+  .d-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .d-head h2{font-size:26px}
+  .iconbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;width:44px;height:44px;font-size:17px;cursor:pointer;flex:none}
+  .d-strip{display:flex;height:110px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .d-strip div{height:100%;position:relative}
+  .d-strip span{position:absolute;left:8px;bottom:6px;font-family:"IBM Plex Mono",monospace;font-size:11px;background:rgba(255,255,255,.82);color:#1c1a17;border-radius:5px;padding:1px 6px}
+  table.codes{width:100%;border-collapse:collapse;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table.codes th,table.codes td{padding:9px 10px;font-size:13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.codes tr:last-child td{border-bottom:0}
+  table.codes th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);background:var(--surface2)}
+  table.codes .dot{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);display:inline-block;vertical-align:middle}
+  .copybtn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:7px;font-family:"IBM Plex Mono",monospace;font-size:12px;padding:4px 8px;cursor:pointer;min-height:32px;white-space:nowrap}
+  @media (max-width:560px){
+    .d-head h2{font-size:22px}
+    table.codes thead{display:none}
+    table.codes,table.codes tbody{display:block}
+    table.codes tr{display:block;padding:10px;border-bottom:1px solid var(--line)}
+    table.codes tr:last-child{border-bottom:0}
+    table.codes td{display:inline-block;border-bottom:0;padding:3px 10px 3px 0;vertical-align:middle}
+    table.codes td:first-child{padding-right:4px}
+  }
+  .copybtn:hover{border-color:var(--ink2)}
+  .d-sec{margin-top:26px}
+  .d-sec h3{font-size:19px;margin-bottom:6px}
+  .d-sec>p{color:var(--ink2);font-size:13.5px;margin:0 0 12px}
+  /* website mock */
+  .mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .mock .bar{display:flex;gap:5px;align-items:center;padding:7px 10px;background:#e9e6e0;border-bottom:1px solid #d8d3c8}
+  .mock .bar i{width:9px;height:9px;border-radius:50%;background:#c9c2b4;display:block}
+  .mock .bar em{font-style:normal;margin-left:8px;font-size:10.5px;color:#6b655a;font-family:"IBM Plex Mono",monospace}
+  .mock .hero{padding:20px 18px 16px}
+  .mock .hero .mh{font-family:"Newsreader",Georgia,serif;font-size:21px;font-weight:700;line-height:1.15;max-width:14em}
+  .mock .hero .mp{font-size:12.5px;margin-top:6px;max-width:38ch;opacity:.85}
+  .mock .hero .mbtn{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:700;border-radius:8px;padding:8px 14px;border:0;cursor:pointer}
+  .mock .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 18px 16px}
+  .mock .mcard{border-radius:9px;padding:10px;min-height:64px}
+  .mock .mcard b{display:block;font-size:12px}
+  .mock .mcard span{font-size:11px;opacity:.8}
+  .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+  .role{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);font-size:12px}
+  .role b{display:block;font-size:12.5px}
+  .role .rsw{display:block;height:14px;border-radius:4px;margin-bottom:6px;border:1px solid var(--line)}
+  /* outfit mock */
+  .outfit{display:flex;gap:14px;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .outfit .fig{flex:none;width:104px;display:flex;flex-direction:column;gap:4px}
+  .outfit .fig div{border-radius:7px;border:1px solid var(--line)}
+  .outfit ul{margin:0;padding:0;list-style:none;font-size:13.5px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .outfit li b{font-weight:600}
+  .outfit .osw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px}
+  .exportrow{display:flex;flex-wrap:wrap;gap:8px}
+  .contrastline{font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;z-index:90;transition:transform .25s;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Sanzo Wada · A Dictionary of Color Combinations, 1933</p>
+    <h1>Every Wada combination, searchable.</h1>
+    <p class="lede">All <strong>348 combinations</strong> and <strong>159 colors</strong> from Wada's dictionary — with HEX, RGB, and the book's original CMYK for each color. Search by name or number, filter by palette size or color family, or pick any color you have and find the closest Wada matches. Strip widths follow the book's proportions — widest is the dominant color, narrowest is the accent.</p>
+    <div class="stats">
+      <span class="stat"><b>348</b> combinations</span>
+      <span class="stat"><b>159</b> colors</span>
+      <span class="stat"><b>120</b> duos · <b>120</b> trios · <b>108</b> quads</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="searchbox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search a color name, hex, or combo number — e.g. “indigo”, #2e4a62, 27" aria-label="Search combinations" />
+      </div>
+      <div class="pickerbox">
+        <input type="color" id="picker" value="#4a6fa5" aria-label="Pick a color to find matches" />
+        <label for="picker">Match a color</label>
+        <input class="hexin" id="hexin" type="text" value="#4A6FA5" maxlength="7" aria-label="Hex value for color matching" spellcheck="false" />
+        <button class="btn primary" id="matchBtn" type="button">Find matches</button>
+      </div>
+      <select class="fam" id="famSel" aria-label="Filter by color family">
+        <option value="all">All color families</option>
+        <option value="red">Reds &amp; pinks</option>
+        <option value="orange">Oranges</option>
+        <option value="yellow">Yellows</option>
+        <option value="green">Greens</option>
+        <option value="blue">Blues</option>
+        <option value="purple">Purples</option>
+        <option value="brown">Browns</option>
+        <option value="neutral">Neutrals</option>
+      </select>
+      <button class="btn" id="randomBtn" type="button">↻ Surprise me</button>
+    </div>
+    <div class="pills" role="group" aria-label="Filter by number of colors">
+      <button class="pill" data-size="all" aria-pressed="true">All sizes</button>
+      <button class="pill" data-size="2" aria-pressed="false">Duos <span class="cnt">2 colors</span></button>
+      <button class="pill" data-size="3" aria-pressed="false">Trios <span class="cnt">3 colors</span></button>
+      <button class="pill" data-size="4" aria-pressed="false">Quads <span class="cnt">4 colors</span></button>
+      <button class="pill" data-size="fav" aria-pressed="false">★ Saved <span class="cnt" id="favCnt">0</span></button>
+    </div>
+    <div class="activebar" id="activebar">
+      <span class="sw" id="activeSw"></span>
+      <span id="activeTxt"></span>
+      <button class="btn" id="clearColor" type="button">Clear filter</button>
+    </div>
+    <div class="matches" id="matches">
+      <h3>Closest Wada colors</h3>
+      <p id="matchSub"></p>
+      <div class="matchrow" id="matchRow"></div>
+    </div>
+  </div>
+
+  <div class="results-head">
+    <h2 id="resultsTitle">Combinations</h2>
+    <span class="rcount" id="rcount"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    <p style="margin:0 0 6px;font-weight:600;color:var(--ink)">No combinations match.</p>
+    <p style="margin:0">Try a different color name, clear the family or size filter, or clear the color filter above.</p>
+  </div>
+  <div class="morewrap" id="moreWrap">
+    <button class="btn" id="moreBtn" type="button">Show more combinations</button>
+    <p class="note" id="moreNote"></p>
+  </div>
+
+  <section class="index-sec">
+    <h2>All 159 colors</h2>
+    <p>The book's full color index, in Wada's order. Tap any color to see every combination it appears in; tap a HEX in a combination card to copy it.</p>
+    <div class="cgrid" id="cgrid"></div>
+  </section>
+
+  <footer>
+    <p>Source data: <a href="https://github.com/mattdesl/dictionary-of-colour-combinations" target="_blank" rel="noopener">mattdesl/dictionary-of-colour-combinations</a> (MIT), digitized from Sanzo Wada, <em>A Dictionary of Color Combinations</em> (Seigensha). Wada specified colors in CMYK print values; HEX and RGB here are converted from those CMYK values (U.S. Web Coated SWOP v2 → sRGB), so they are faithful on screen but won't match printed swatches exactly — use the CMYK column when matching print. Proportions: duos 62/38, trios 52/30/18, quads 42/27/18/13. Saved (★) palettes are kept for this session only.</p>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Combination detail" aria-hidden="true">
+  <div class="drawer-in" id="drawerIn"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const COLORS=[{"n":"Hermosa Pink","h":"#f9c1ce","r":[249,193,206],"c":[0,30,6,0],"k":[176,227,273]},{"n":"Corinthian Pink","h":"#f8b6ba","r":[248,182,186],"c":[0,35,15,0],"k":[27,43,87,97,128,169,174,206,246,254,264,342]},{"n":"Cameo Pink","h":"#e0b3b6","r":[224,179,182],"c":[10,32,19,0],"k":[101,105,116,120,165,231]},{"n":"Fawn","h":"#d1b0a7","r":[209,176,167],"c":[18,31,30,0],"k":[18,125,308]},{"n":"Light Brown Drab","h":"#b59392","r":[181,147,146],"c":[8,30,20,25],"k":[35,68,185,191,223,239,244,268,285,321]},{"n":"Coral Red","h":"#f58e84","r":[245,142,132],"c":[0,55,40,0],"k":[92,123,320,332]},{"n":"Fresh Color","h":"#f6917e","r":[246,145,126],"c":[0,53,45,0],"k":[240]},{"n":"Grenadine Pink","h":"#f48067","r":[244,128,103],"c":[0,62,58,0],"k":[6,21,112,166,193,201,230,300,315,341]},{"n":"Eosine Pink","h":"#f37f94","r":[243,127,148],"c":[0,63,23,0],"k":[34,59,90,108,134,153,197,242,248,276,287,314,327,336]},{"n":"Spinel Red","h":"#f27291","r":[242,114,145],"c":[0,70,21,0],"k":[14,147,165,184,195,224,277]},{"n":"Old Rose","h":"#d46d7a","r":[212,109,122],"c":[15,70,40,0],"k":[55,162,260,265]},{"n":"Eugenia Red | A","h":"#e2625e","r":[226,98,94],"c":[7,76,60,0],"k":[284]},{"n":"Eugenia Red | B","h":"#da525d","r":[218,82,93],"c":[0,80,50,10],"k":[17,77,252,262,270,280,282,325]},{"n":"Raw Sienna","h":"#bb7125","r":[187,113,37],"c":[18,58,100,12],"k":[3,13,33,70,86,130,131,182,243,247,252,255,268,269,279,293,298,319,327]},{"n":"Vinaceous Tawny","h":"#c56127","r":[197,97,39],"c":[17,72,100,6],"k":[40,85,244]},{"n":"Jasper Red","h":"#eb5324","r":[235,83,36],"c":[2,83,100,0],"k":[155,194,216,219]},{"n":"Spectrum Red","h":"#e31f26","r":[227,31,38],"c":[5,100,100,0],"k":[257,266,301,322]},{"n":"Red Orange","h":"#dd4027","r":[221,64,39],"c":[9,90,100,0],"k":[31,164,179,241,264]},{"n":"Etruscan Red","h":"#c55347","r":[197,83,71],"c":[16,80,74,6],"k":[25,47,97,137,152,185,275]},{"n":"Burnt Sienna","h":"#ae5224","r":[174,82,36],"c":[22,76,100,15],"k":[198,242,263,285,286,297,312,333,343]},{"n":"Ochre Red","h":"#ab544d","r":[171,84,77],"c":[18,73,63,20],"k":[199,283]},{"n":"Scarlet","h":"#cb2f43","r":[203,47,67],"c":[10,95,72,7],"k":[136,308,332]},{"n":"Carmine","h":"#cc1236","r":[204,18,54],"c":[0,100,75,16],"k":[39,117,122,154,225,232,307,313]},{"n":"Indian Lake","h":"#c53c69","r":[197,60,105],"c":[12,89,35,9],"k":[299,331]},{"n":"Rosolanc Purple","h":"#b73f74","r":[183,63,116],"c":[30,90,33,0],"k":[48,144,170,204,277,346]},{"n":"Pomegranite Purple","h":"#b71f57","r":[183,31,87],"c":[23,100,50,6],"k":[220,271]},{"n":"Hydrangea Red","h":"#a94151","r":[169,65,81],"c":[38,90,70,0],"k":[142]},{"n":"Brick Red","h":"#a84222","r":[168,66,34],"c":[22,84,100,18],"k":[37,108,246,322,328]},{"n":"Carmine Red","h":"#a62c37","r":[166,44,55],"c":[25,95,80,16],"k":[35,51,104,130,181,200,221,228,233,237,245,338]},{"n":"Pompeian Red","h":"#ab2439","r":[171,36,57],"c":[18,97,74,19],"k":[30,71,120,212,311,324]},{"n":"Red","h":"#a72144","r":[167,33,68],"c":[30,100,70,10],"k":[251,261]},{"n":"Brown","h":"#7c4226","r":[124,66,38],"c":[35,74,90,35],"k":[110,121,145,161]},{"n":"Hay's Russet","h":"#793327","r":[121,51,39],"c":[37,85,87,35],"k":[58,82,95,152,186,231,249,304,314,336,345]},{"n":"Vandyke Red","h":"#82241f","r":[130,36,31],"c":[32,95,95,33],"k":[16,133,147,316,335]},{"n":"Pansy Purple","h":"#7d133a","r":[125,19,58],"c":[34,100,60,34],"k":[157,273]},{"n":"Pale Burnt Lake","h":"#802626","r":[128,38,38],"c":[25,90,80,40],"k":[124,171,177,205,217,258,269,283]},{"n":"Violet Red","h":"#642d5e","r":[100,45,94],"c":[75,100,50,5],"k":[9]},{"n":"Vistoris Lake","h":"#6d4145","r":[109,65,69],"c":[40,71,55,40],"k":[63,91,165,226,290,337]},{"n":"Sulpher Yellow","h":"#f5ecc2","r":[245,236,194],"c":[4,4,28,0],"k":[52,72,80,104,132,135,151,208,246,254,270,294,296,310,315,320,321,326]},{"n":"Pale Lemon Yellow","h":"#ffefae","r":[255,239,174],"c":[0,4,38,0],"k":[3,31,60,76,99,109,111,169,185,195,203,228,241,261,272,281,290,292,336]},{"n":"Naples Yellow","h":"#fbe6a0","r":[251,230,160],"c":[2,7,44,0],"k":[14,115,166,193,303,325]},{"n":"Ivory Buff","h":"#ebd3a2","r":[235,211,162],"c":[8,15,40,0],"k":[11,50,94,102,126,178,184,190,209,214,235,243,262,266,301,343]},{"n":"Seashell Pink","h":"#fdd4bd","r":[253,212,189],"c":[0,19,23,0],"k":[45,84,88,113,150,176,194,276,334]},{"n":"Light Pinkish Cinnamon","h":"#fcc79b","r":[252,199,155],"c":[0,25,40,0],"k":[317]},{"n":"Pinkish Cinnamon","h":"#eeb480","r":[238,180,128],"c":[5,32,53,0],"k":[78,161,175,232,258,263,292,305,310]},{"n":"Cinnamon Buff","h":"#fdc57e","r":[253,197,126],"c":[0,25,57,0],"k":[23,127,137,180,210,234,246,323,344]},{"n":"Cream Yellow","h":"#fdbf68","r":[253,191,104],"c":[0,28,68,0],"k":[122,192,215,226,267,278,294,295,300,302,304,311,329,342]},{"n":"Golden Yellow","h":"#f3a257","r":[243,162,87],"c":[2,42,74,0],"k":[26,81,132,138,140,179,206,229,309,315]},{"n":"Vinaceous Cinnamon","h":"#eea78c","r":[238,167,140],"c":[4,40,42,0],"k":[203,205,213,256,260,279,299]},{"n":"Ochraceous Salmon","h":"#d8a37b","r":[216,163,123],"c":[15,38,55,0],"k":[32,71,121,186,217,220,223,238,296,339]},{"n":"Isabella Color","h":"#c5a56e","r":[197,165,110],"c":[15,28,60,10],"k":[4,12,241,292]},{"n":"Maple","h":"#c59f6b","r":[197,159,107],"c":[5,26,56,20],"k":[282]},{"n":"Olive Buff","h":"#c1c494","r":[193,196,148],"c":[16,6,42,12],"k":[83,175,200,330,348]},{"n":"Ecru","h":"#c2ae93","r":[194,174,147],"c":[20,25,40,6],"k":[167,249,275,279,292,302,317,327]},{"n":"Yellow","h":"#fff200","r":[255,242,0],"c":[0,0,100,0],"k":[22,62,68,154,240,251,295,313]},{"n":"Lemon Yellow","h":"#f8ed43","r":[248,237,67],"c":[5,0,85,0],"k":[45,123,138,158,168,173,189,210,253,259,289,298,306,317,333]},{"n":"Apricot Yellow","h":"#ffdd00","r":[255,221,0],"c":[0,10,100,0],"k":[107,129,163,198,213,247,265,284,305,319]},{"n":"Pyrite Yellow","h":"#cab356","r":[202,179,86],"c":[23,25,80,0],"k":[239,250,255,287]},{"n":"Olive Ocher","h":"#d6b43e","r":[214,180,62],"c":[18,26,90,0],"k":[66,148,149,156,157,249,278]},{"n":"Yellow Ocher","h":"#e2b540","r":[226,181,64],"c":[12,28,88,0],"k":[42,96,118,124,126,191,222,325]},{"n":"Orange Yellow","h":"#fcb315","r":[252,179,21],"c":[0,33,100,0],"k":[114,148,153,164,170,257,286,338]},{"n":"Yellow Orange","h":"#f99d1b","r":[249,157,27],"c":[0,45,100,0],"k":[2,53,89,151,171,209,222,235,267,288,297,312,319,335]},{"n":"Apricot Orange","h":"#f68c50","r":[246,140,80],"c":[0,55,75,0],"k":[211,253,309,328]},{"n":"Orange","h":"#f37420","r":[243,116,32],"c":[0,68,100,0],"k":[7,46,141,144,149,256,272]},{"n":"Peach Red","h":"#f15a30","r":[241,90,48],"c":[0,80,90,0],"k":[115,250,274,285,298,303,326,340]},{"n":"English Red","h":"#d96629","r":[217,102,41],"c":[13,73,100,0],"k":[1,131,190,308,339]},{"n":"Cinnamon Rufous","h":"#c27544","r":[194,117,68],"c":[20,60,82,5],"k":[8,10,103,158,172,204,206]},{"n":"Orange Rufous","h":"#c16b27","r":[193,107,39],"c":[18,65,100,8],"k":[91,102,222]},{"n":"Sulphine Yellow","h":"#c19f2c","r":[193,159,44],"c":[24,32,100,4],"k":[36,65,142,160,252]},{"n":"Khaki","h":"#bc892b","r":[188,137,43],"c":[24,45,100,6],"k":[129,146,159,236,248]},{"n":"Citron Yellow","h":"#b2b73e","r":[178,183,62],"c":[35,17,95,0],"k":[40,87,145,150,153,196,305,323]},{"n":"Citrine","h":"#b09f36","r":[176,159,54],"c":[36,32,100,0],"k":[59,93,132,133,262]},{"n":"Buffy Citrine","h":"#96874d","r":[150,135,77],"c":[42,40,82,8],"k":[100,177,233]},{"n":"Dark Citrine","h":"#8b835b","r":[139,131,91],"c":[38,34,67,20],"k":[10,41,274,304]},{"n":"Light Grayish Olive","h":"#848061","r":[132,128,97],"c":[43,36,62,19],"k":[107,184]},{"n":"Krongbergs Green","h":"#84875e","r":[132,135,94],"c":[48,35,70,12],"k":[29]},{"n":"Olive","h":"#837e31","r":[131,126,49],"c":[48,38,100,15],"k":[96,201,254,258,277,310,334]},{"n":"Orange Citrine","h":"#986f2d","r":[152,111,45],"c":[28,48,92,24],"k":[212,342]},{"n":"Sudan Brown","h":"#a36752","r":[163,103,82],"c":[25,60,65,19],"k":[207,214,273]},{"n":"Olive Green","h":"#6b7140","r":[107,113,64],"c":[56,40,85,22],"k":[66,243,270,297]},{"n":"Light Brownish Olive","h":"#806e4b","r":[128,110,75],"c":[42,46,73,24],"k":[199,318]},{"n":"Deep Grayish Olive","h":"#635a3a","r":[99,90,58],"c":[50,48,78,37],"k":[146,343]},{"n":"Pale Raw Umber","h":"#71502f","r":[113,80,47],"c":[46,63,87,32],"k":[26,73,160,234,296]},{"n":"Sepia","h":"#644b1e","r":[100,75,30],"c":[48,60,100,40],"k":[24,288]},{"n":"Madder Brown","h":"#762c19","r":[118,44,25],"c":[36,88,100,38],"k":[28,79,98,173,237,275,323]},{"n":"Mars Brown Tobacco","h":"#653514","r":[101,53,20],"c":[39,76,100,47],"k":[19]},{"n":"Vandyke Brown","h":"#4b3317","r":[75,51,23],"c":[56,71,97,52],"k":[110,113,118,182,192,328]},{"n":"Turquoise Green","h":"#b5decc","r":[181,222,204],"c":[29,0,24,0],"k":[36,74,147,163,173,202,223,230,263,272,285,293,300,305,317,346]},{"n":"Glaucous Green","h":"#b4cdc2","r":[180,205,194],"c":[30,9,24,0],"k":[7,150,171,207,239,260]},{"n":"Dark Greenish Glaucous","h":"#b7c2a9","r":[183,194,169],"c":[30,15,36,0],"k":[264,311]},{"n":"Yellow Green","h":"#afd472","r":[175,212,114],"c":[35,0,72,0],"k":[111,141,276,326,334]},{"n":"Light Green Yellow","h":"#c7d14f","r":[199,209,79],"c":[26,5,85,0],"k":[61,289,291,311,346]},{"n":"Night Green","h":"#87c540","r":[135,197,64],"c":[52,0,100,0],"k":[19,32,158,326]},{"n":"Olive Yellow","h":"#a6a159","r":[166,161,89],"c":[40,30,80,0],"k":[124,211,265,347]},{"n":"Artemesia Green","h":"#709390","r":[112,147,144],"c":[57,28,39,8],"k":[293,312]},{"n":"Andover Green","h":"#6d7e77","r":[109,126,119],"c":[60,40,50,10],"k":[244,346]},{"n":"Rainette Green","h":"#8fa071","r":[143,160,113],"c":[42,20,62,10],"k":[73,162,188,266,301]},{"n":"Chromium Green","h":"#719470","r":[113,148,112],"c":[50,16,58,20],"k":[105,200,219,283]},{"n":"Pistachio Green","h":"#648f7b","r":[100,143,123],"c":[64,29,56,6],"k":[127,137]},{"n":"Sea Green","h":"#00b49b","r":[0,180,155],"c":[80,0,51,0],"k":[17,21,58,86,133,250,260,284,291,340,347]},{"n":"Benzol Green","h":"#00978d","r":[0,151,141],"c":[100,15,55,0],"k":[15,54,92,122,155,247,266,267,281,304,306]},{"n":"Light Porcelain Green","h":"#00908a","r":[0,144,138],"c":[86,22,50,3],"k":[44,193,328]},{"n":"Green","h":"#489b6e","r":[72,155,110],"c":[75,21,73,0],"k":[198,216,293]},{"n":"Dull Viridian Green","h":"#009465","r":[0,148,101],"c":[90,20,80,0],"k":[136,256,306,316]},{"n":"Oil Green","h":"#819238","r":[129,146,56],"c":[53,28,100,8],"k":[245,299,320]},{"n":"Diamine Green","h":"#1a7444","r":[26,116,68],"c":[87,32,91,18],"k":[38,146,217,242,251,313]},{"n":"Cossack Green","h":"#437742","r":[67,119,66],"c":[76,32,91,18],"k":[5,135,262,270,278,294,319,341,348]},{"n":"Lincoln Green","h":"#555832","r":[85,88,50],"c":[60,48,86,37],"k":[70,121,203,210,280,290]},{"n":"Blackish Olive","h":"#42533e","r":[66,83,62],"c":[56,32,63,55],"k":[109,318,336]},{"n":"Deep Slate Olive","h":"#253122","r":[37,49,34],"c":[76,60,80,62],"k":[189,229,268,303,310,321,332,341,342,348]},{"n":"Nile Blue","h":"#bce4e5","r":[188,228,229],"c":[25,0,10,0],"k":[25,250,268,302,306,330,345]},{"n":"Pale King's Blue","h":"#a7d4e4","r":[167,212,228],"c":[33,4,7,0],"k":[16,49,72,75,167,196,213,234,287]},{"n":"Light Glaucous Blue","h":"#a5c8d1","r":[165,200,209],"c":[35,10,14,0],"k":[54,93,119,152,178,204,227,320,339,341]},{"n":"Salvia Blue","h":"#97acc8","r":[151,172,200],"c":[41,25,10,0],"k":[29,129,135,139,142,188,209,212,237,272,294,321,330]},{"n":"Cobalt Green","h":"#96d1aa","r":[150,209,170],"c":[42,0,42,0],"k":[156,188,201,202,230,271,281,282,290,291,308,333]},{"n":"Calamine BLue","h":"#78cdd0","r":[120,205,208],"c":[50,0,20,0],"k":[20,41,65,159,176,255,261,287,291,300]},{"n":"Venice Green","h":"#62c6bf","r":[98,198,191],"c":[58,0,30,0],"k":[78,128,138,189,283,345]},{"n":"Cerulian Blue","h":"#0093a5","r":[0,147,165],"c":[84,26,32,0],"k":[1,63,99,125,148,227,240,264]},{"n":"Peacock Blue","h":"#00939b","r":[0,147,155],"c":[100,19,43,0],"k":[131,286]},{"n":"Green Blue","h":"#099197","r":[9,145,151],"c":[82,24,40,3],"k":[12,74,79,178,208,252,259,271,330]},{"n":"Olympic Blue","h":"#5a82b3","r":[90,130,179],"c":[69,44,10,0],"k":[44,67,157,194,231,274,324]},{"n":"Blue","h":"#006eb8","r":[0,110,184],"c":[95,54,0,0],"k":[49,51,88,143,154,186,191,215,257,267,295,333]},{"n":"Antwarp Blue","h":"#007190","r":[0,113,144],"c":[100,40,30,10],"k":[85,106,114,140,163,172,208,244,258,281,299,302,334]},{"n":"Helvetia Blue","h":"#005b8d","r":[0,91,141],"c":[100,62,19,10],"k":[39,48,161,187,218,259,312,347]},{"n":"Dark Medici Blue","h":"#547076","r":[84,112,118],"c":[70,45,45,15],"k":[160,224,241,249]},{"n":"Dusky Green","h":"#004f46","r":[0,79,70],"c":[100,30,64,50],"k":[94,219,225,278,284,318,332,338]},{"n":"Deep Lyons Blue","h":"#1c4286","r":[28,66,134],"c":[100,85,15,6],"k":[22,38,101,126,179,199,236,247,314,344]},{"n":"Violet Blue","h":"#40456a","r":[64,69,106],"c":[85,79,38,16],"k":[75,83,89,98,125,233,286,289,297,309,339]},{"n":"Vandar Poel's Blue","h":"#064f6e","r":[6,79,110],"c":[100,73,43,10],"k":[5,77,151,167,168,309,343]},{"n":"Dark Tyrian Blue","h":"#12354e","r":[18,53,78],"c":[90,66,36,50],"k":[2,60,67,119,141,245,279]},{"n":"Dull Violet Black","h":"#1e0e3f","r":[30,14,63],"c":[95,106,38,50],"k":[95,106,145,265,277,289,295,331]},{"n":"Deep Indigo","h":"#051230","r":[5,18,48],"c":[100,92,52,60],"k":[6,28,139,155,182,211,232]},{"n":"Deep Slate Green","h":"#112f2c","r":[17,47,44],"c":[80,50,60,70],"k":[84,149,166,271,318,325]},{"n":"Grayish Lavender - A","h":"#b5b1d8","r":[181,177,216],"c":[28,28,0,0],"k":[8,15,159,177,218,248,307]},{"n":"Grayish Lavender - B","h":"#c0a9b3","r":[192,169,179],"c":[25,33,20,0],"k":[47,56,174,187,235,327,329,338]},{"n":"Laelia Pink","h":"#ca92a8","r":[202,146,168],"c":[20,48,18,0],"k":[20,254,280,337]},{"n":"Lilac","h":"#b984af","r":[185,132,175],"c":[28,54,8,0],"k":[143,162,282,347]},{"n":"Eupatorium Purple","h":"#bf5892","r":[191,88,146],"c":[25,79,12,0],"k":[215,315,322]},{"n":"Light Mauve","h":"#9a72aa","r":[154,114,170],"c":[43,62,5,0],"k":[23,80,128,134,180,274,331]},{"n":"Aconite Violet","h":"#a36aa5","r":[163,106,165],"c":[39,68,5,0],"k":[43,64,90,187,220,257,269,301,307,324,344]},{"n":"Dull Blue Violet","h":"#80719e","r":[128,113,158],"c":[57,60,17,0],"k":[9,100]},{"n":"Dark Soft Violet","h":"#66629c","r":[102,98,156],"c":[70,68,13,0],"k":[64,127,197]},{"n":"Blue Violet","h":"#6450a1","r":[100,80,161],"c":[72,80,0,0],"k":[116,175,196,322,345]},{"n":"Purple Drab","h":"#84565b","r":[132,86,91],"c":[38,65,49,26],"k":[236]},{"n":"Deep Violet / Plumbeous","h":"#70727c","r":[112,114,124],"c":[61,52,43,7],"k":[183,192,218]},{"n":"Veronia Purple","h":"#8c4c62","r":[140,76,98],"c":[42,78,46,15],"k":[13,24,168,183]},{"n":"Dark Slate Purple","h":"#704357","r":[112,67,87],"c":[64,85,60,10],"k":[225,248]},{"n":"Taupe Brown","h":"#7a4456","r":[122,68,86],"c":[30,70,35,40],"k":[57,123,174,224,275,280,288]},{"n":"Violet Carmine","h":"#713b4c","r":[113,59,76],"c":[64,90,70,10],"k":[337]},{"n":"Violet","h":"#4f4086","r":[79,64,134],"c":[85,90,18,0],"k":[42,56,130,156,164,181,205,214,226,316,331,335]},{"n":"Red Violet","h":"#59256a","r":[89,37,106],"c":[76,100,25,15],"k":[4,37,134,136,170,172,183,316]},{"n":"Cotinga Purple","h":"#501345","r":[80,19,69],"c":[66,100,42,40],"k":[61,181,238,253,307,329,348]},{"n":"Dusky Madder Violet","h":"#4e1d4c","r":[78,29,76],"c":[75,100,46,30],"k":[18,50,53,82,103,314]},{"n":"White","h":"#ffffff","r":[255,255,255],"c":[0,0,0,0],"k":[55]},{"n":"Neutral Gray","h":"#b6bfc1","r":[182,191,193],"c":[29,18,20,0],"k":[34,139,180,195,197,221,228,229,273,303,324,340]},{"n":"Mineral Gray","h":"#a2b0ad","r":[162,176,173],"c":[33,18,25,7],"k":[11,30]},{"n":"Warm Gray","h":"#a1a39a","r":[161,163,154],"c":[37,28,36,3],"k":[69,76,81,143,169,238,259,261]},{"n":"Slate Color","h":"#34454c","r":[52,69,76],"c":[85,70,62,30],"k":[27,33,57,140,202,243,245,251,253,263,296,329,335]},{"n":"Black","h":"#111314","r":[17,19,20],"c":[20,10,15,100],"k":[46,52,62,69,112,117,144,190,207,216,221,242,255,256,269,276,288,298,313,323,337,340,344]}];
+</script>
+<script>
+"use strict";
+/* ---------- data prep ---------- */
+var PROPS = {2:[62,38], 3:[52,30,18], 4:[42,27,18,13]};
+var byName = {};
+COLORS.forEach(function(c,i){ byName[c.n]=i; });
+var COMBOS = [];
+(function(){
+  var map = {};
+  COLORS.forEach(function(c,i){
+    c.k.forEach(function(id){
+      if(!map[id]) map[id]=[];
+      map[id].push(i);
+    });
+  });
+  Object.keys(map).sort(function(a,b){return a-b;}).forEach(function(id){
+    COMBOS.push({id:+id, colors:map[id]});
+  });
+})();
+
+/* ---------- color helpers ---------- */
+function hexToRgb(hex){
+  var h = hex.replace('#','');
+  return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)];
+}
+function rgbStr(r){ return 'rgb(' + r[0] + ', ' + r[1] + ', ' + r[2] + ')'; }
+function cmykStr(c){ return c[0] + ' · ' + c[1] + ' · ' + c[2] + ' · ' + c[3]; }
+function lum(r){
+  function f(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); }
+  return 0.2126*f(r[0]) + 0.7152*f(r[1]) + 0.0722*f(r[2]);
+}
+function contrast(r1,r2){
+  var l1=lum(r1), l2=lum(r2);
+  if(l1<l2){ var t=l1; l1=l2; l2=t; }
+  return (l1+0.05)/(l2+0.05);
+}
+function textOn(r){ return lum(r) > 0.32 ? '#1c1a17' : '#ffffff'; }
+function rgbToLab(r){
+  function f(v){ v/=255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); }
+  var R=f(r[0]), G=f(r[1]), B=f(r[2]);
+  var X=(R*0.4124+G*0.3576+B*0.1805)/0.95047, Y=R*0.2126+G*0.7152+B*0.0722, Z=(R*0.0193+G*0.1192+B*0.9505)/1.08883;
+  function g(t){ return t>0.008856 ? Math.cbrt(t) : 7.787*t+16/116; }
+  var fx=g(X), fy=g(Y), fz=g(Z);
+  return [116*fy-16, 500*(fx-fy), 200*(fy-fz)];
+}
+function labDist(a,b){
+  var dx=a[0]-b[0], dy=a[1]-b[1], dz=a[2]-b[2];
+  return Math.sqrt(dx*dx+dy*dy+dz*dz);
+}
+COLORS.forEach(function(c){
+  var r=c.r[0]/255, g=c.r[1]/255, b=c.r[2]/255;
+  var mx=Math.max(r,g,b), mn=Math.min(r,g,b), L=(mx+mn)/2, S=0, H=0;
+  if(mx!==mn){
+    var d=mx-mn;
+    S = L>0.5 ? d/(2-mx-mn) : d/(mx+mn);
+    if(mx===r) H=((g-b)/d + (g<b?6:0));
+    else if(mx===g) H=(b-r)/d+2;
+    else H=(r-g)/d+4;
+    H*=60;
+  }
+  c._lab = rgbToLab(c.r);
+  if(S<=0.12) c._fam='neutral';
+  else if(H>=10 && H<45 && L<=0.38) c._fam='brown';
+  else if(H<10 || H>=345) c._fam='red';
+  else if(H<45) c._fam='orange';
+  else if(H<70) c._fam='yellow';
+  else if(H<165) c._fam='green';
+  else if(H<255) c._fam='blue';
+  else c._fam='purple';
+});
+
+/* ---------- state ---------- */
+var state = { q:'', size:'all', fam:'all', colorIdx:-1, shown:36 };
+var favs = {}; // id -> true, session only
+function favCount(){ return Object.keys(favs).length; }
+
+/* ---------- dom ---------- */
+function el(id){ return document.getElementById(id); }
+var grid=el('grid'), cgrid=el('cgrid');
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+function filtered(){
+  var q = state.q.trim().toLowerCase();
+  return COMBOS.filter(function(cb){
+    if(state.size==='fav' && !favs[cb.id]) return false;
+    if(state.size!=='all' && state.size!=='fav' && cb.colors.length!==+state.size) return false;
+    if(state.colorIdx>=0 && cb.colors.indexOf(state.colorIdx)<0) return false;
+    if(state.fam!=='all'){
+      var ok=false;
+      cb.colors.forEach(function(ci){ if(COLORS[ci]._fam===state.fam) ok=true; });
+      if(!ok) return false;
+    }
+    if(q){
+      if(String(cb.id)===q || String(cb.id)===q.replace(/^0+/,'') ) return true;
+      var hit=false;
+      cb.colors.forEach(function(ci){
+        var c=COLORS[ci];
+        if(c.n.toLowerCase().indexOf(q)>=0 || c.h.toLowerCase().indexOf(q)>=0) hit=true;
+      });
+      if(!hit) return false;
+    }
+    return true;
+  });
+}
+
+function stripHTML(cb, cls){
+  var props = PROPS[cb.colors.length];
+  var h = '<div class="' + cls + '">';
+  cb.colors.forEach(function(ci,i){
+    h += '<div style="flex:0 0 ' + props[i] + '%;background:' + COLORS[ci].h + '"></div>';
+  });
+  return h + '</div>';
+}
+
+function render(){
+  var list = filtered();
+  el('rcount').textContent = list.length + (list.length===1 ? ' combination' : ' combinations') +
+    (state.colorIdx>=0 ? ' with ' + COLORS[state.colorIdx].n : '') +
+    (state.size==='fav' ? ' saved this session' : '');
+  el('empty').hidden = list.length>0;
+  var show = list.slice(0, state.shown);
+  var h='';
+  show.forEach(function(cb){
+    var props = PROPS[cb.colors.length];
+    h += '<article class="card">';
+    h += '<button class="strip" data-open="' + cb.id + '" aria-label="Open combination ' + cb.id + ' detail">' +
+         cb.colors.map(function(ci,i){ return '<div style="flex:0 0 ' + props[i] + '%;background:' + COLORS[ci].h + '"></div>'; }).join('') + '</button>';
+    h += '<div class="cbody"><div class="chead"><span class="cnum">No. ' + cb.id + '</span>' +
+         '<span class="ctype">' + (cb.colors.length===2?'Duo':cb.colors.length===3?'Trio':'Quad') + '</span>' +
+         '<button class="favbtn' + (favs[cb.id]?' on':'') + '" data-fav="' + cb.id + '" aria-label="Save combination ' + cb.id + '" title="Save for this session">' + (favs[cb.id]?'★':'☆') + '</button></div>';
+    cb.colors.forEach(function(ci,i){
+      var c=COLORS[ci];
+      h += '<button class="crow" data-copy="' + c.h + '" title="Copy ' + c.h + '">' +
+           '<span class="dot" style="background:' + c.h + '"></span>' +
+           '<span class="nm">' + esc(c.n) + '</span>' +
+           '<span class="hx">' + c.h.toUpperCase() + '</span>' +
+           '<span class="pct">' + props[i] + '%</span></button>';
+    });
+    h += '<div class="cfoot"><button class="btn" data-open="' + cb.id + '">Preview &amp; use</button>' +
+         '<button class="btn" data-copycombo="' + cb.id + '">Copy HEX list</button></div>';
+    h += '</div></article>';
+  });
+  grid.innerHTML = h;
+  var more = list.length > state.shown;
+  el('moreWrap').style.display = more ? '' : 'none';
+  el('moreNote').textContent = more ? 'Showing ' + show.length + ' of ' + list.length : '';
+  el('favCnt').textContent = favCount();
+  // active color bar
+  var ab = el('activebar');
+  if(state.colorIdx>=0){
+    ab.classList.add('show');
+    el('activeSw').style.background = COLORS[state.colorIdx].h;
+    el('activeTxt').innerHTML = 'Showing combinations with <b>' + esc(COLORS[state.colorIdx].n) + '</b> <span class="mono">' + COLORS[state.colorIdx].h.toUpperCase() + '</span> — it appears in ' + COLORS[state.colorIdx].k.length + ' combinations.';
+  } else ab.classList.remove('show');
+}
+
+function renderIndex(){
+  var h='';
+  COLORS.forEach(function(c,i){
+    h += '<button class="cchip' + (state.colorIdx===i?' sel':'') + '" data-color="' + i + '" aria-pressed="' + (state.colorIdx===i) + '">' +
+         '<span class="csw" style="background:' + c.h + ';display:block"></span>' +
+         '<span class="cnm">' + esc(c.n) + '</span>' +
+         '<span class="chx">' + c.h.toUpperCase() + ' · ' + c.k.length + ' combos</span></button>';
+  });
+  cgrid.innerHTML = h;
+}
+
+/* ---------- copy / toast ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=el('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+function copyText(txt, msg){
+  function done(){ toast(msg || ('Copied ' + txt)); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ toast('Copy failed — ' + txt); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ---------- picker matching ---------- */
+function runMatch(){
+  var hex = el('picker').value;
+  var target = rgbToLab(hexToRgb(hex));
+  var scored = COLORS.map(function(c,i){ return {i:i, d:labDist(target, c._lab)}; });
+  scored.sort(function(a,b){ return a.d-b.d; });
+  var top = scored.slice(0,6);
+  el('matchSub').innerHTML = 'Nearest to <span class="mono">' + hex.toUpperCase() + '</span> by perceptual distance (ΔE in Lab). Tap a match to see its combinations, or tap its hex to copy.';
+  var h='';
+  top.forEach(function(s){
+    var c=COLORS[s.i];
+    h += '<button class="matchcard" data-color="' + s.i + '">' +
+         '<span class="msw" style="background:' + c.h + ';display:block"></span>' +
+         '<span class="minfo"><span class="mname">' + esc(c.n) + '</span>' +
+         '<span class="mhex">' + c.h.toUpperCase() + '</span> · <span class="mdist">ΔE ' + s.d.toFixed(1) + ' · ' + c.k.length + ' combos</span></span></button>';
+  });
+  el('matchRow').innerHTML=h;
+  el('matches').classList.add('show');
+  el('matches').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function setPickerFromHex(v){
+  v = v.trim();
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-fA-F]{6}$/.test(v)){
+    el('picker').value = v.toLowerCase();
+    el('hexin').value = v.toUpperCase();
+    return true;
+  }
+  return false;
+}
+
+/* ---------- detail drawer ---------- */
+var currentCombo = null;
+function comboById(id){
+  for(var i=0;i<COMBOS.length;i++) if(COMBOS[i].id===id) return COMBOS[i];
+  return null;
+}
+function openCombo(id){
+  var cb = comboById(id); if(!cb) return;
+  currentCombo = cb;
+  var props = PROPS[cb.colors.length];
+  var cols = cb.colors.map(function(ci){ return COLORS[ci]; });
+  var h = '';
+  h += '<div class="d-head"><button class="iconbtn" id="dClose" aria-label="Close detail">✕</button>' +
+       '<h2>Combination ' + cb.id + '</h2><span class="ctype" style="font-size:12px;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase;font-weight:600">' +
+       (cb.colors.length===2?'Duo · 62 / 38':cb.colors.length===3?'Trio · 52 / 30 / 18':'Quad · 42 / 27 / 18 / 13') + '</span>' +
+       '<button class="favbtn' + (favs[cb.id]?' on':'') + '" data-fav="' + cb.id + '" style="margin-left:auto" aria-label="Save combination">' + (favs[cb.id]?'★':'☆') + '</button></div>';
+  h += '<div class="d-strip">' + cols.map(function(c,i){
+    return '<div style="flex:0 0 ' + props[i] + '%;background:' + c.h + '"><span>' + props[i] + '%</span></div>';
+  }).join('') + '</div>';
+  h += '<p class="note">Widths are the book\'s proportions: the widest color is the field, the narrowest is the accent. Colors run in the same order in the table and previews below.</p>';
+
+  h += '<table class="codes"><thead><tr><th></th><th>Color</th><th>HEX</th><th>RGB</th><th>CMYK</th></tr></thead><tbody>';
+  cols.forEach(function(c,i){
+    h += '<tr><td><span class="dot" style="background:' + c.h + '"></span></td>' +
+         '<td><b>' + esc(c.n) + '</b><br><span style="color:var(--ink2)">' + props[i] + '% share</span></td>' +
+         '<td><button class="copybtn" data-copy="' + c.h.toUpperCase() + '">' + c.h.toUpperCase() + '</button></td>' +
+         '<td><button class="copybtn" data-copy="' + rgbStr(c.r) + '">' + c.r.join(', ') + '</button></td>' +
+         '<td><span class="mono" style="font-size:12px">' + cmykStr(c.c) + '</span></td></tr>';
+  });
+  h += '</tbody></table>';
+  h += '<p class="note">Tap any HEX or RGB value to copy it.</p>';
+
+  /* contrast check */
+  var sorted = cols.slice().sort(function(a,b){ return lum(a.r)-lum(b.r); });
+  var darkest = sorted[0], lightest = sorted[sorted.length-1];
+  var cr = contrast(darkest.r, lightest.r);
+  h += '<div class="d-sec"><h3>Text contrast check</h3><div class="contrastline">' +
+       'Darkest (<b>' + esc(darkest.n) + '</b>) on lightest (<b>' + esc(lightest.n) + '</b>): <b>' + cr.toFixed(1) + ':1</b> — ' +
+       (cr>=7 ? 'passes WCAG AAA for body text.' : cr>=4.5 ? 'passes WCAG AA for body text.' : cr>=3 ? 'OK for large headings only — keep body text to a darker pairing.' : 'too low for text. Use these two for backgrounds and accents, not text on each other.') +
+       '</div></div>';
+
+  /* website preview */
+  var bg = cols[0], surface = cols.length>1 ? cols[1] : cols[0];
+  var accent = cols.length>2 ? cols[2] : cols[cols.length-1];
+  var fourth = cols.length>3 ? cols[3] : accent;
+  var heroText = lum(bg.r) > 0.32 ? darkest : lightest;
+  if(contrast(heroText.r, bg.r) < 3) heroText = {n:'', r: lum(bg.r)>0.32 ? [28,26,23] : [255,255,255]};
+  h += '<div class="d-sec"><h3>On a website</h3><p>Dominant color as the page field, second as surfaces and cards, narrowest as the button and highlights — the 60-30-10 idea, with Wada\'s exact ratios.</p>';
+  h += '<div class="mock"><div class="bar"><i></i><i></i><i></i><em>combination-' + cb.id + '</em></div>' +
+       '<div class="hero" style="background:' + bg.h + ';color:' + (heroText.n ? '' : '') + rgbStr(heroText.r) + '">' +
+       '<div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:6px">' + esc(accent.n) + ' accent</div>' +
+       '<div class="mh">A headline set in ' + esc(darkest.n) + '</div>' +
+       '<p class="mp">Body copy sits on the dominant color. Buttons take the smallest-share color so they stay rare and noticeable.</p>' +
+       '<button class="mbtn" style="background:' + accent.h + ';color:' + textOn(accent.r) + '">Call to action</button></div>' +
+       '<div class="cards" style="background:' + bg.h + '">' +
+       '<div class="mcard" style="background:' + surface.h + ';color:' + textOn(surface.r) + '"><b>Card one</b><span>Second color as surface</span></div>' +
+       '<div class="mcard" style="background:' + fourth.h + ';color:' + textOn(fourth.r) + '"><b>Card two</b><span>' + (cb.colors.length>3 ? 'Fourth color' : 'Accent reused') + '</span></div>' +
+       '<div class="mcard" style="background:' + surface.h + ';color:' + textOn(surface.r) + '"><b>Card three</b><span>Second color as surface</span></div>' +
+       '</div></div>';
+  h += '<div class="roles">' +
+       '<div class="role"><span class="rsw" style="background:' + bg.h + '"></span><b>Background · ' + props[0] + '%</b>' + esc(bg.n) + ' ' + bg.h.toUpperCase() + '</div>' +
+       '<div class="role"><span class="rsw" style="background:' + surface.h + '"></span><b>Surface · ' + props[1] + '%</b>' + esc(surface.n) + ' ' + surface.h.toUpperCase() + '</div>' +
+       '<div class="role"><span class="rsw" style="background:' + accent.h + '"></span><b>Accent / CTA · ' + props[props.length-1] + '%</b>' + esc(accent.n) + ' ' + accent.h.toUpperCase() + '</div>' +
+       '</div></div>';
+
+  /* outfit preview */
+  var top = cols[0], bottom = cols.length>1 ? cols[1] : cols[0];
+  var acc = cols[cols.length-1], shoe = cols.length>3 ? cols[2] : acc;
+  h += '<div class="d-sec"><h3>As an outfit</h3><p>The same split Wada\'s kimono and textile readers used: main piece, second piece, then accessories in the smallest share.</p>' +
+       '<div class="outfit"><div class="fig">' +
+       '<div style="background:' + top.h + ';height:52px"></div>' +
+       '<div style="background:' + bottom.h + ';height:52px"></div>' +
+       '<div style="background:' + acc.h + ';height:16px"></div>' +
+       '<div style="background:' + shoe.h + ';height:12px"></div></div>' +
+       '<ul>' +
+       '<li><span class="osw" style="background:' + top.h + '"></span><b>Main piece</b> — ' + esc(top.n) + ' (' + props[0] + '%)</li>' +
+       '<li><span class="osw" style="background:' + bottom.h + '"></span><b>Second piece</b> — ' + esc(bottom.n) + ' (' + props[1] + '%)</li>' +
+       (cb.colors.length>2 ? '<li><span class="osw" style="background:' + shoe.h + '"></span><b>Shoes / layer</b> — ' + esc(shoe.n) + ' (' + props[2] + '%)</li>' : '') +
+       '<li><span class="osw" style="background:' + acc.h + '"></span><b>Accessories</b> — ' + esc(acc.n) + ' (' + props[props.length-1] + '%): bag, scarf, jewellery</li>' +
+       '</ul></div></div>';
+
+  /* export */
+  var cssVars = ':root {\n' + cols.map(function(c,i){ return '  --wada-' + (i+1) + ': ' + c.h + '; /* ' + c.n + ' */'; }).join('\n') + '\n}';
+  var hexList = cols.map(function(c){ return c.h.toUpperCase(); }).join(', ');
+  h += '<div class="d-sec"><h3>Take it with you</h3><div class="exportrow">' +
+       '<button class="btn primary" data-css="' + cb.id + '">Copy CSS variables</button>' +
+       '<button class="btn" data-copy="' + hexList + '">Copy HEX list</button>' +
+       '<button class="btn" id="pngBtn">Download swatch PNG</button>' +
+       '<button class="btn" id="prevBtn">← Prev</button>' +
+       '<button class="btn" id="nextBtn">Next →</button>' +
+       '</div><p class="note">CSS variables are named --wada-1 … in strip order. The PNG is a proportional swatch strip with names and hex codes, sized for sharing or dropping into a moodboard.</p></div>';
+
+  el('drawerIn').innerHTML = h;
+  el('drawer').classList.add('open');
+  el('drawer').setAttribute('aria-hidden','false');
+  el('scrim').classList.add('open');
+  el('drawer').scrollTop = 0;
+  el('dClose').addEventListener('click', closeDrawer);
+  el('pngBtn').addEventListener('click', function(){ downloadPNG(cb); });
+  el('prevBtn').addEventListener('click', function(){ stepCombo(-1); });
+  el('nextBtn').addEventListener('click', function(){ stepCombo(1); });
+  var cssBtn = el('drawerIn').querySelector('[data-css]');
+  cssBtn.addEventListener('click', function(){ copyText(cssVars, 'CSS variables copied'); });
+}
+function stepCombo(dir){
+  if(!currentCombo) return;
+  var list = filtered();
+  var idx = -1;
+  list.forEach(function(cb,i){ if(cb.id===currentCombo.id) idx=i; });
+  var pool = idx>=0 ? list : COMBOS;
+  if(idx<0) pool.forEach(function(cb,i){ if(cb.id===currentCombo.id) idx=i; });
+  var next = pool[(idx + dir + pool.length) % pool.length];
+  openCombo(next.id);
+}
+function closeDrawer(){
+  el('drawer').classList.remove('open');
+  el('drawer').setAttribute('aria-hidden','true');
+  el('scrim').classList.remove('open');
+}
+function downloadPNG(cb){
+  var props = PROPS[cb.colors.length];
+  var W=1200, stripH=340, labelH=150, H=stripH+labelH;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+  var x=0;
+  cb.colors.forEach(function(ci,i){
+    var w = W*props[i]/100;
+    ctx.fillStyle=COLORS[ci].h; ctx.fillRect(x,0,w,stripH);
+    x+=w;
+  });
+  ctx.fillStyle='#1c1a17';
+  ctx.font='600 30px sans-serif';
+  ctx.fillText('Combination ' + cb.id + ' — Sanzo Wada', 36, stripH+52);
+  ctx.font='22px monospace';
+  var line = cb.colors.map(function(ci,i){ return COLORS[ci].n + ' ' + COLORS[ci].h.toUpperCase() + ' (' + props[i] + '%)'; }).join('   ·   ');
+  ctx.fillText(line, 36, stripH+96);
+  var a=document.createElement('a');
+  a.download='wada-combination-' + cb.id + '.png';
+  a.href=cv.toDataURL('image/png');
+  a.click();
+  toast('Swatch PNG downloaded');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-copy],[data-open],[data-fav],[data-copycombo],[data-color]');
+  if(!t) return;
+  if(t.hasAttribute('data-copy')){ copyText(t.getAttribute('data-copy')); return; }
+  if(t.hasAttribute('data-copycombo')){
+    var cb=comboById(+t.getAttribute('data-copycombo'));
+    copyText(cb.colors.map(function(ci){ return COLORS[ci].h.toUpperCase(); }).join(', '), 'HEX list copied');
+    return;
+  }
+  if(t.hasAttribute('data-fav')){
+    var id=+t.getAttribute('data-fav');
+    if(favs[id]) delete favs[id]; else favs[id]=true;
+    toast(favs[id] ? 'Saved combination ' + id + ' (this session)' : 'Removed combination ' + id);
+    render();
+    if(currentCombo && currentCombo.id===id && el('drawer').classList.contains('open')) openCombo(id);
+    return;
+  }
+  if(t.hasAttribute('data-color')){
+    var ci=+t.getAttribute('data-color');
+    state.colorIdx = (state.colorIdx===ci) ? -1 : ci;
+    state.shown=36;
+    render(); renderIndex();
+    if(state.colorIdx>=0) window.scrollTo({top:0, behavior:'smooth'});
+    return;
+  }
+  if(t.hasAttribute('data-open')){ openCombo(+t.getAttribute('data-open')); return; }
+});
+el('q').addEventListener('input', function(){ state.q=this.value; state.shown=36; render(); });
+el('famSel').addEventListener('change', function(){ state.fam=this.value; state.shown=36; render(); });
+document.querySelectorAll('.pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    document.querySelectorAll('.pill').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+    p.setAttribute('aria-pressed','true');
+    state.size=p.getAttribute('data-size'); state.shown=36; render();
+  });
+});
+el('moreBtn').addEventListener('click', function(){ state.shown+=48; render(); });
+el('clearColor').addEventListener('click', function(){ state.colorIdx=-1; render(); renderIndex(); });
+el('picker').addEventListener('input', function(){ el('hexin').value=this.value.toUpperCase(); });
+el('hexin').addEventListener('change', function(){ setPickerFromHex(this.value); });
+el('hexin').addEventListener('keydown', function(e){ if(e.key==='Enter'){ if(setPickerFromHex(this.value)) runMatch(); } });
+el('matchBtn').addEventListener('click', function(){ setPickerFromHex(el('hexin').value); runMatch(); });
+el('randomBtn').addEventListener('click', function(){
+  var cb = COMBOS[Math.floor(Math.random()*COMBOS.length)];
+  openCombo(cb.id);
+});
+el('scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape') closeDrawer();
+  if(el('drawer').classList.contains('open')){
+    if(e.key==='ArrowRight') stepCombo(1);
+    if(e.key==='ArrowLeft') stepCombo(-1);
+  }
+});
+
+render();
+renderIndex();
+</script>
+</body>
+</html>
